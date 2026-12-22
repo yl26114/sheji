@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TOON STRIKE · 玩具镇保卫战</title>
+<link rel="stylesheet" href="./css/style.css" />
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- ============================== HUD ============================== -->
+<div id="hud">
+  <div id="topbar">
+    <div class="stat">
+      <span class="label">分数</span>
+      <span id="score">0</span>
+    </div>
+    <div id="waveBox">
+      <span class="label">波次</span>
+      <span id="wave">1</span>
+      <span id="enemiesLeft">剩余 0</span>
+    </div>
+    <div class="stat right">
+      <span class="label">连击</span>
+      <span id="combo">×1</span>
+    </div>
+  </div>
+
+  <div id="bossBar" class="hidden">
+    <div class="bossName">👑 果冻大王</div>
+    <div class="bossTrack"><div id="bossFill"></div></div>
+  </div>
+
+  <div id="crosshair">
+    <i class="ch ch-t"></i><i class="ch ch-b"></i><i class="ch ch-l"></i><i class="ch ch-r"></i>
+    <i class="ch ch-dot"></i>
+  </div>
+  <div id="hitmarker"></div>
+
+  <div id="bottomLeft">
+    <div class="hp-row">
+      <span class="label">生命</span>
+      <div id="hpBar"><div id="hpFill"></div><div id="shieldFill"></div></div>
+      <span id="hpText">100</span>
+    </div>
+    <div id="dashRow">
+      <div id="dashBar"><div id="dashFill"></div></div>
+      <span class="label">冲刺</span>
+      <span id="coinHud"><i class="coin-ico"></i> 0</span>
+    </div>
+  </div>
+
+  <div id="bottomRight">
+    <div id="weaponName">泡泡手枪</div>
+    <div id="ammo"><span id="ammoNow">12</span><span id="ammoMax">/ 12</span></div>
+    <div id="reloadHint">R 换弹</div>
+  </div>
+
+  <div id="weaponSlots"></div>
+
+  <div id="damageVignette"></div>
+  <div id="numberLayer"></div>
+  <div id="announce"></div>
+  <div id="waveBanner"></div>
+</div>
+
+<!-- ============================== MENU ============================== -->
+<div id="menu" class="overlay">
+  <div class="menu-wrap">
+    <div class="menu-top">
+      <div class="badge-row">
+        <span class="badge">3D 卡通英雄射击</span>
+        <span class="badge ghost">ORIGINAL ARCADE</span>
+      </div>
+      <div class="best-card">
+        <div class="best-line"><span>最佳战绩</span><b id="bestScore">0</b></div>
+        <div class="best-sub" id="bestSub">第 0 波 · 命中率 0%</div>
+      </div>
+    </div>
+
+    <div class="menu-main">
+      <h1 class="logo">
+        <span style="--c:#ffd166">T</span><span style="--c:#ff8a5c">O</span><span style="--c:#ff6fa5">O</span><span style="--c:#b48cff">N</span>
+        <i class="gap"></i>
+        <span style="--c:#7ee8ff">S</span><span style="--c:#6dff8a">T</span><span style="--c:#7ee8ff">R</span><span style="--c:#b48cff">I</span><span style="--c:#ff6fa5">K</span><span style="--c:#ffd166">E</span>
+        <span style="--c:#ff6fa5">!</span>
+      </h1>
+      <h2 class="subtitle">玩具镇保卫战</h2>
+      <p class="desc">果冻军团正在入侵！拿起你的玩具枪，守住广场，<br/>在每一波之间挑选强化，把快乐和色彩还给玩具镇。</p>
+
+      <button id="startBtn" class="btn primary">
+        <span class="btn-icon">▶</span>
+        <span class="btn-text"><b>开始战斗</b><small>守住广场 · 击退果冻军团</small></span>
+        <span class="btn-key">Enter</span>
+        <span class="btn-arrow">→</span>
+      </button>
+
+      <div class="btn-row">
+        <button id="helpBtn" class="btn ghost"><span>📖</span>玩法说明</button>
+        <button id="shopBtn" class="btn ghost"><span>🛒</span>强化商店</button>
+      </div>
+
+      <div class="sens-row">
+        <span class="label">鼠标灵敏度</span>
+        <input id="sensSlider" type="range" min="0.4" max="2.5" step="0.05" value="1" />
+        <span id="sensValue">1.00</span>
+      </div>
+
+      <div class="tag-row">
+        <span class="tag"><i>●</i>5 波守卫战</span>
+        <span class="tag"><i>●</i>4 把玩具武器</span>
+        <span class="tag"><i>●</i>果冻大王首领战</span>
+        <span class="tag"><i>●</i>局内三选一强化</span>
+      </div>
+    </div>
+
+    <div class="menu-foot">
+      <span>单机游玩 · 无需联网 · 打开即玩</span>
+      <span class="foot-keys">推荐使用电脑键鼠 · 左键开火 · 1-4 切换武器 · Esc 暂停</span>
+      <span>v2.0</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== HELP ============================== -->
+<div id="help" class="overlay hidden">
+  <div class="panel">
+    <h2>玩法说明</h2>
+    <div class="help-grid">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移动</span></div>
+      <div><kbd>鼠标</kbd><span>瞄准</span></div>
+      <div><kbd>左键</kbd><span>开火</span></div>
+      <div><kbd>空格</kbd><span>跳跃</span></div>
+      <div><kbd>Shift</kbd><span>冲刺（有冷却）</span></div>
+      <div><kbd>R</kbd><span>换弹</span></div>
+      <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><span>切换武器</span></div>
+      <div><kbd>Esc</kbd><span>暂停</span></div>
+    </div>
+    <ul class="help-list">
+      <li>每清除一波，可以从三张强化卡中挑选一张，越叠越强。</li>
+      <li>击杀敌人掉落金币，金币可在「强化商店」购买永久强化并解锁新武器。</li>
+      <li>爆头必定暴击；连击越高，击杀得分倍率越高。</li>
+      <li>每 5 波会出现「果冻大王」首领，击败后继续无尽波次。</li>
+    </ul>
+    <button id="helpClose" class="btn primary">知道了</button>
+  </div>
+</div>
+
+<!-- ============================== SHOP ============================== -->
+<div id="shop" class="overlay hidden">
+  <div class="panel wide">
+    <div class="shop-head">
+      <h2>强化商店</h2>
+      <div class="coin-pill"><i class="coin-ico"></i> <b id="shopCoins">0</b></div>
+    </div>
+    <p class="sub">用击杀掉落的金币购买永久强化，每一局都会生效。</p>
+    <div id="shopGrid" class="shop-grid"></div>
+    <button id="shopClose" class="btn primary">返回</button>
+  </div>
+</div>
+
+<!-- ============================== UPGRADE ============================== -->
+<div id="upgrade" class="overlay hidden">
+  <div class="upgrade-wrap">
+    <div class="upgrade-head">
+      <span class="upgrade-kicker">第 <b id="upWave">1</b> 波清除</span>
+      <h2>选择一项强化</h2>
+      <p class="sub">按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 或点击卡片</p>
+    </div>
+    <div id="upgradeCards" class="upgrade-cards"></div>
+  </div>
+</div>
+
+<!-- ============================== PAUSE ============================== -->
+<div id="pause" class="overlay hidden">
+  <div class="panel small">
+    <h2>已暂停</h2>
+    <p class="sub">按 Esc 或点击继续</p>
+    <button id="resumeBtn" class="btn primary">继续游戏</button>
+    <button id="quitBtn" class="btn ghost">重新开始</button>
+  </div>
+</div>
+
+<!-- ============================== GAME OVER ============================== -->
+<div id="gameover" class="overlay hidden">
+  <div class="panel small">
+    <h2 class="red">你倒下了</h2>
+    <div class="result">
+      <div><span class="label">最终分数</span><span id="finalScore">0</span></div>
+      <div><span class="label">坚持波次</span><span id="finalWave">1</span></div>
+      <div><span class="label">击杀数</span><span id="finalKills">0</span></div>
+      <div><span class="label">获得金币</span><span id="finalCoins">0</span></div>
+    </div>
+    <p class="sub" id="newRecord"></p>
+    <button id="restartBtn" class="btn primary">再来一局</button>
+    <button id="toShopBtn" class="btn ghost">去强化商店</button>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
